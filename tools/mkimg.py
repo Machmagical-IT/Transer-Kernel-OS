@@ -12,7 +12,9 @@ import os
 import sys
 
 SECTOR_SIZE = 512
-KERNEL_SLOT_SECTORS = 32768  # 与 tbtx64.s 中 KERNEL_SECTORS 一致
+KERNEL_SLOT_SECTORS = 32768  # 内核槽位固定 16MiB
+KERNEL_SECTORS_OFF = 0x1F0   # 引导扇区中 kernel_sectors 字段偏移
+MAX_KERNEL_BYTES = 0x60000   # 与 tbtx64.s 中 0x10000 开始的暂存区一致
 TSFS_START_LBA = 32776       # 与 tsfs.h 中 TSFS_START_LBA 一致
 
 
@@ -40,9 +42,19 @@ def main() -> int:
     if len(kernel) > kernel_slot:
         print(f"error: kernel is {len(kernel)} bytes (> 16MiB slot)", file=sys.stderr)
         return 1
+    if len(kernel) > MAX_KERNEL_BYTES:
+        print(f"error: kernel is {len(kernel)} bytes (> {MAX_KERNEL_BYTES} staging buffer)", file=sys.stderr)
+        return 1
+    if len(kernel) == 0:
+        print("error: kernel is empty", file=sys.stderr)
+        return 1
+
+    boot = bytearray(boot.ljust(SECTOR_SIZE, b"\0"))
+    kernel_sectors = (len(kernel) + SECTOR_SIZE - 1) // SECTOR_SIZE
+    boot[KERNEL_SECTORS_OFF:KERNEL_SECTORS_OFF + 2] = kernel_sectors.to_bytes(2, "little")
 
     image = bytearray()
-    image += boot.ljust(SECTOR_SIZE, b"\0")
+    image += bytes(boot)
     image += kernel.ljust(kernel_slot, b"\0")
 
     tsfs_offset = TSFS_START_LBA * SECTOR_SIZE

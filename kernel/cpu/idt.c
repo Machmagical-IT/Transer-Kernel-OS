@@ -3,8 +3,10 @@
 
 #define IDT_ENTRIES          256
 #define TIMER_VECTOR         0x20
-#define KERNEL_CODE_SELECTOR 0x18
+#define SYSCALL_VECTOR       0x80
+#define KERNEL_CODE_SELECTOR 0x08
 #define IDT_INTERRUPT_GATE   0x8E
+#define IDT_SYSCALL_GATE     0xEE
 
 struct idt_entry {
     uint16_t offset_low;
@@ -25,6 +27,7 @@ static struct idt_entry idt[IDT_ENTRIES];
 static struct idt_ptr idtp;
 
 extern void isr_timer(void);
+extern void isr_syscall(void);
 
 void idt_set_gate(uint8_t vector, uint64_t handler, uint16_t selector, uint8_t type_attr)
 {
@@ -49,6 +52,7 @@ void idt_init(void)
         idt[i].reserved = 0;
     }
     idt_set_gate(TIMER_VECTOR, (uint64_t)isr_timer, KERNEL_CODE_SELECTOR, IDT_INTERRUPT_GATE);
+    idt_set_gate(SYSCALL_VECTOR, (uint64_t)isr_syscall, KERNEL_CODE_SELECTOR, IDT_SYSCALL_GATE);
     idtp.limit = (uint16_t)(sizeof(idt) - 1);
     idtp.base = (uint64_t)&idt;
     __asm__ volatile("lidt %0" : : "m"(idtp));

@@ -19,8 +19,10 @@ SECTIONS
     }
 
     .bss : ALIGN(4096) {
+        __bss_start = .;
         *(COMMON)
         *(.bss .bss.*)
+        __bss_end = .;
     }
 
     /DISCARD/ : {

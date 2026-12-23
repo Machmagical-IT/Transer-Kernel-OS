@@ -1,6 +1,9 @@
 #include <stdint.h>
 #include "task.h"
 #include "timer.h"
+#include "fs.h"
+#include "elf.h"
+#include "gdt.h"
 
 #define MAX_TASKS       64
 #define TASK_LIST_SIZE  50000
@@ -15,6 +18,8 @@ static int task_count;
 static int quota_window_rounds;
 static uint64_t scheduler_rsp;
 static uint8_t systemd_stack[TASK_STACK_SIZE] __attribute__((aligned(16)));
+static uint8_t systemd_elf_buf[65536] __attribute__((aligned(16)));
+static uint8_t systemd_user_stack[65536] __attribute__((aligned(16)));
 
 struct task *task;
 
@@ -45,6 +50,17 @@ static void yield_to_scheduler(void)
 
 static void systemd_entry(void)
 {
+    uint32_t len = 0;
+    uint64_t entry = 0;
+
+    if (fs_read_file("bin/systemd.tapp", systemd_elf_buf,
+                     sizeof(systemd_elf_buf), &len) == 0 &&
+        elf_load(systemd_elf_buf, len, &entry) == 0) {
+        uint64_t sp = ((uint64_t)(systemd_user_stack + sizeof(systemd_user_stack)))
+                      & ~0xFULL;
+
+        enter_user(entry, sp);
+    }
     for (;;)
         yield_to_scheduler();
 }

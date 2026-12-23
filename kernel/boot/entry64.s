@@ -11,7 +11,13 @@ _start:
     and rsp, -16
     xor rbp, rbp
 
-    /* rdi 由引导程序填入: BootInfo 地址 (0x5000) */
+    lea rdi, [rip + __bss_start]
+    lea rcx, [rip + __bss_end]
+    sub rcx, rdi
+    xor eax, eax
+    rep stosb
+
+    mov edi, 0x5000
     call kmain
 
 .halt:

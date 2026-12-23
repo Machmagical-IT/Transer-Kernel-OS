@@ -17,7 +17,10 @@ TSFS_INODES  ?= 1024
 OBJS    := $(BUILD)/entry64.o $(BUILD)/kernelmain.o \
            $(BUILD)/idt.o $(BUILD)/pic.o $(BUILD)/pit.o \
            $(BUILD)/timer.o $(BUILD)/timer_isr.o $(BUILD)/switch.o \
-           $(BUILD)/task.o $(BUILD)/sched.o
+           $(BUILD)/task.o $(BUILD)/sched.o $(BUILD)/pmm.o \
+           $(BUILD)/mem.o $(BUILD)/gdt.o $(BUILD)/user_entry.o \
+           $(BUILD)/ata.o $(BUILD)/tsfs.o $(BUILD)/elf.o \
+           $(BUILD)/syscall.o $(BUILD)/syscall_entry.o
 ROOTFS_FILES := $(shell find $(ROOTFS) -type f 2>/dev/null)
 
 .PHONY: all image clean
@@ -41,6 +44,30 @@ $(BUILD)/task.o: kernel/sched/task.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/sched.o: kernel/sched/sched.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/pmm.o: kernel/mm/pmm.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/mem.o: kernel/mm/mem.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/ata.o: kernel/drivers/ata.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/tsfs.o: kernel/fs/tsfs.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/elf.o: kernel/fs/elf.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/syscall.o: kernel/syscall/syscall.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/syscall_entry.o: kernel/syscall/syscall_entry.s | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/user_entry.o: kernel/cpu/user_entry.s | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/timer_isr.o: kernel/cpu/timer_isr.s | $(BUILD)

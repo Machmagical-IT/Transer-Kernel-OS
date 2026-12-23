@@ -1,13 +1,20 @@
 #include <stdint.h>
 #include "timer.h"
 #include "task.h"
+#include "gdt.h"
+#include "fs.h"
+
+void pmm_init(void);
 
 #define VGA_COLS 80
-#define VGA_ATTR 0x0A //color: black on green background
+#define VGA_ATTR 0x0A
 #define BOOTINFO_ADDR 0x5000
 #define BOOTINFO_MAGIC 0x4F535542u
 
 static volatile uint16_t *const vga = (volatile uint16_t *)0xB8000;
+
+static int bar_row = 0;
+static int bar_col = 1;
 
 static void putc_at(int row, int col, char c)
 {
@@ -20,34 +27,54 @@ static void print(int row, int col, const char *s)
         putc_at(row, col++, *s++);
 }
 
-static void print_hex(int row, int col, uint64_t value)
+static void bar_tick(void)
 {
-    static const char digits[] = "0123456789ABCDEF";
+    if (bar_col < VGA_COLS - 2)
+        putc_at(bar_row, bar_col++, '#');
+}
 
-    print(row, col, "0x");
-    for (int i = 60; i >= 0; i -= 4)
-        putc_at(row, col + 2 + (60 - i) / 4, digits[(value >> i) & 0xF]);
+static void bar_done(void)
+{
+    putc_at(bar_row, bar_col, ']');
 }
 
 void kmain(uint64_t bootinfo)
 {
-    print(0, 0, "[######");
+    (void)bootinfo;
+    putc_at(bar_row, 0, '[');
 
     if ((uint32_t)*(volatile uint32_t *)BOOTINFO_ADDR == BOOTINFO_MAGIC) {
-        print(1, 0, "#######]");
-        print_hex(1, 15, bootinfo);
+        bar_tick();
     } else {
-        print(1, 0, "x]E1 of 2 steps :(");
+        putc_at(bar_row, bar_col, 'x');
+        print(1, 0, "]E1 of 2 steps :(");
+        for (;;) __asm__ volatile("hlt");
     }
 
-    timer_init();
-    __asm__ volatile("sti");
+    pmm_init();
+    bar_tick();
 
-    int i = 0;
+    gdt_init();
+    fs_init();
+
+    timer_init();
+    bar_tick();
+
+    __asm__ volatile("sti");
+    bar_tick();
+
     int time_real = realTimeInit();
     (void)time_real;
+    bar_tick();
+
+    bar_done();
+    uint64_t start = time_real_ticks();
+    while (time_real_ticks() - start < 1000u) {
+        __asm__ volatile("hlt");
+    }
+
+    int i = 0;
     while (sched_tick()){
-        //调度
         if(i == 0){
             int task_id = run_systemd();
             (void)task_id;
