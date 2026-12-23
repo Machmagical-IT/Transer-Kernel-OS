@@ -26,9 +26,6 @@ start:
     mov ax, 0x0003
     int 0x10
 
-    mov si, msg_stage1
-    call print_string
-
     mov ah, 0x42
     mov dl, [boot_drive]
     mov si, dap
@@ -36,7 +33,6 @@ start:
     jc disk_error
 
     call enable_a20
-    call copy_kernel_high
 
     call get_e820
     call fill_bootinfo
@@ -47,17 +43,6 @@ enable_a20:
     or al, 0x02
     and al, 0xFE
     out 0x92, al
-    ret
-
-copy_kernel_high:
-    push ds
-    push es
-    mov ax, 0x1000
-    mov ds, ax
-    mov ax, 0xF000
-    mov es, ax
-    pop es
-    pop ds
     ret
 
 get_e820:
@@ -100,26 +85,9 @@ enter_protected_mode:
     mov cr0, eax
     jmp 0x08:pm32_start
 
-print_string:
-    push ax
-    push bx
-.loop:
-    lodsb
-    or al, al
-    jz .done
-    mov ah, 0x0E
-    mov bx, 0x0007
-    int 0x10
-    jmp .loop
-.done:
-    pop bx
-    pop ax
-    ret
-
 disk_error:
-    mov si, msg_err
-    call print_string
-    jmp $
+    hlt
+    jmp disk_error
 
 boot_drive: db 0
 
@@ -131,8 +99,7 @@ dap:
     dw 0x1000
     dq KERNEL_LBA
 
-msg_stage1: db "Stage1: loading kernel...", 13, 10, 0
-msg_err:    db "Disk error!", 13, 10, 0
+msg_err:    db 0
 
 align 8
 gdt32:
