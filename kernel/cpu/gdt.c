@@ -39,6 +39,16 @@ static uint64_t make_desc(uint64_t base, uint32_t limit, uint8_t access, uint8_t
            (((base >> 24) & 0xFFu) << 56);
 }
 
+uint64_t gdt_get_rsp0(void)
+{
+    return tss.rsp0;
+}
+
+void gdt_set_rsp0(uint64_t rsp0)
+{
+    tss.rsp0 = rsp0;
+}
+
 void gdt_init(void)
 {
     struct gdt_ptr gdtr;

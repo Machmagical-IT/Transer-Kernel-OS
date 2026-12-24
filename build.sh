@@ -25,6 +25,21 @@ ld -nostdlib -static -Ttext=0x400000 -e _start -o "$BUILD/systemd.elf" \
     "$BUILD/systemd_start.o" "$BUILD/systemd_main.o" "$BUILD/systemd_lib.o"
 cp "$BUILD/systemd.elf" rootfs/bin/systemd.tapp
 
+HELLO_SRC=application/hello/src
+gcc $APP_CFLAGS -c "$HELLO_SRC/hello.c" -o "$BUILD/hello.o"
+gcc $APP_CFLAGS -c "$HELLO_SRC/start.s" -o "$BUILD/hello_start.o"
+ld -nostdlib -static -Ttext=0x400000 -e _start -o "$BUILD/hello.elf" \
+    "$BUILD/hello_start.o" "$BUILD/hello.o"
+cp "$BUILD/hello.elf" rootfs/bin/hello.tapp
+
+COMD_SRC=application/comd/src
+gcc $APP_CFLAGS -c "$COMD_SRC/main.c" -o "$BUILD/comd_main.o"
+gcc $APP_CFLAGS -c "$COMD_SRC/lib.c" -o "$BUILD/comd_lib.o"
+gcc $APP_CFLAGS -c "$COMD_SRC/start.s" -o "$BUILD/comd_start.o"
+ld -nostdlib -static -Ttext=0x400000 -e _start -o "$BUILD/comd.elf" \
+    "$BUILD/comd_start.o" "$BUILD/comd_main.o" "$BUILD/comd_lib.o"
+cp "$BUILD/comd.elf" rootfs/bin/comd.tapp
+
 make image
 
 echo "build ok: $BUILD/disk.img"

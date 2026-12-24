@@ -1,14 +1,29 @@
 .intel_syntax noprefix
 
-.section .bss
-.align 8
-kernel_resume_rsp:
-    .quad 0
+.extern kernel_resume_rsp
 
 .section .text
 .global enter_user
 .global return_to_kernel
+.global exec_switch
 .code64
+
+exec_switch:
+    push rbp
+    mov rbp, rsp
+
+    mov rax, rdi
+    add rax, rsi
+    and rax, -16
+    mov rsp, rax
+
+    mov rdi, rdx
+    mov rsi, rcx
+    call enter_user
+
+    mov rsp, rbp
+    pop rbp
+    ret
 
 enter_user:
     push rbp

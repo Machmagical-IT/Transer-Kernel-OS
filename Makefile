@@ -19,7 +19,7 @@ OBJS    := $(BUILD)/entry64.o $(BUILD)/kernelmain.o \
            $(BUILD)/timer.o $(BUILD)/timer_isr.o $(BUILD)/switch.o \
            $(BUILD)/task.o $(BUILD)/sched.o $(BUILD)/pmm.o \
            $(BUILD)/mem.o $(BUILD)/gdt.o $(BUILD)/user_entry.o \
-           $(BUILD)/ata.o $(BUILD)/tsfs.o $(BUILD)/elf.o \
+           $(BUILD)/ata.o $(BUILD)/keyboard.o $(BUILD)/tsfs.o $(BUILD)/elf.o \
            $(BUILD)/syscall.o $(BUILD)/syscall_entry.o
 ROOTFS_FILES := $(shell find $(ROOTFS) -type f 2>/dev/null)
 
@@ -53,6 +53,9 @@ $(BUILD)/mem.o: kernel/mm/mem.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/ata.o: kernel/drivers/ata.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/keyboard.o: kernel/drivers/keyboard.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/tsfs.o: kernel/fs/tsfs.c | $(BUILD)
